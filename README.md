@@ -1,11 +1,16 @@
 # AutoFlow AI — Intelligent Lead & Invoice Automation Engine
 
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-AutoFlow%20Dashboard-6366F1?style=for-the-badge&logo=render&logoColor=white)](https://autoflow-ai-khzc.onrender.com/dashboard)
+[![Swagger API](https://img.shields.io/badge/Live%20API-Swagger%20Docs-009688?style=for-the-badge&logo=fastapi&logoColor=white)](https://autoflow-ai-khzc.onrender.com/docs)
+
 [![AutoFlow AI CI](https://github.com/dastonbekdeveloper/autoflow-ai/actions/workflows/ci.yml/badge.svg)](https://github.com/dastonbekdeveloper/autoflow-ai/actions/workflows/ci.yml)
 ![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-0.115-009688?logo=fastapi&logoColor=white)
 ![SQLAlchemy 2.0](https://img.shields.io/badge/SQLAlchemy-2.0-D71F00)
 ![Docker Ready](https://img.shields.io/badge/Docker-Ready-2496ED?logo=docker&logoColor=white)
 ![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)
+
+> **Live Production Demo**: [Open Operations Dashboard](https://autoflow-ai-khzc.onrender.com/dashboard) · [Interactive Swagger API Docs](https://autoflow-ai-khzc.onrender.com/docs) *(hosted on Render Free Tier — first load may take ~25s if sleeping; click **"+ Test Ingestion"** to test live JSON & PDF processing with zero API keys!)*
 
 > **Enterprise-grade AI Webhook, Document Processing, and Business Workflow Automation Engine** built with **Python 3.12, FastAPI, SQLAlchemy 2.0, Pydantic v2, OpenAI/Claude Structured Outputs, PostgreSQL/SQLite, and Docker**.
 
