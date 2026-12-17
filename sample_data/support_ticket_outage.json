@@ -1,0 +1,13 @@
+{
+  "source": "zendesk_webhook",
+  "external_id": "zd-inc-77821",
+  "sender_name": "Marcus Chen",
+  "sender_email": "m.chen@finscale.co",
+  "company": "FinScale Technologies",
+  "subject": "CRITICAL: Production ERP invoice webhook returning 503 outage",
+  "message": "Our production sync pipeline between Stripe billing and NetSuite has been failing with HTTP 503 timeouts since 09:15 UTC. Invoices are blocked and production is down for our finance ops team. Please treat this as P0 and escalate immediately.",
+  "metadata": {
+    "plan_tier": "Enterprise",
+    "affected_service": "invoice-sync-worker"
+  }
+}

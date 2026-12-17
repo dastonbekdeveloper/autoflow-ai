@@ -1,0 +1,58 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+5 0 obj
+<< /Length 796 >>
+stream
+BT
+/F1 11 Tf
+50 760 Td
+16 TL
+(STRATOS CLOUD SYSTEMS INC.) Tj
+T* (742 Evergreen Tech Park, Austin, TX 78701) Tj
+T* (Contact Name: Hannah Brooks) Tj
+T* (Email: hannah.brooks@stratoscloud.io) Tj
+T* () Tj
+T* (INVOICE STATEMENT) Tj
+T* (Invoice Number: INV-2026-5504) Tj
+T* (Invoice Date: 2026-12-14) Tj
+T* (Due Date: 2026-12-22) Tj
+T* (Payment Terms: Net 7) Tj
+T* (Company: Stratos Cloud Systems Inc.) Tj
+T* () Tj
+T* (Line Items:) Tj
+T* (1. Dedicated GPU Inference Cluster \(December 2026\) - $8,400.00) Tj
+T* (2. Managed PostgreSQL Multi-AZ Replication - $3,250.00) Tj
+T* (3. Enterprise 24/7 SLA Support Retainer - $2,800.00) Tj
+T* () Tj
+T* (Subtotal: $14,450.00) Tj
+T* (Tax: $0.00) Tj
+T* (Total Due: $14,450.00) Tj
+T* () Tj
+T* (Please remit payment via ACH or Wire referencing INV-2026-5504.) Tj
+ET
+endstream
+endobj
+xref
+0 6
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000241 00000 n 
+0000000311 00000 n 
+trailer
+<< /Size 6 /Root 1 0 R >>
+startxref
+1157
+%%EOF

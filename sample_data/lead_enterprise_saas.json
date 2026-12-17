@@ -1,0 +1,14 @@
+{
+  "source": "hubspot_webhook",
+  "external_id": "hs-lead-2026-9012",
+  "sender_name": "Elena Vance",
+  "sender_email": "elena.vance@vanguardlogistics.io",
+  "company": "Vanguard Logistics Inc.",
+  "subject": "Enterprise Proposal Request: Automated AP Invoice & Lead Routing",
+  "message": "Hello, we are a 180-person freight brokerage processing roughly 1,600 vendor invoices and 500 inbound quote requests per month. We want to hire an automation engineer to build a Python + n8n pipeline integrated with HubSpot, PostgreSQL, and QuickBooks. Our approved project budget is $34,500 and our target launch deadline is 2027-01-25. Please reach out urgently so we can book a scoping call this week.",
+  "metadata": {
+    "campaign": "Q4-Automation-Outbound",
+    "region": "North America",
+    "crm_stage": "Inbound MQL"
+  }
+}

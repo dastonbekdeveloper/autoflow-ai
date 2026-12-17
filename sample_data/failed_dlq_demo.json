@@ -1,0 +1,10 @@
+{
+  "source": "crm_webhook",
+  "external_id": "demo-dlq-quarantine-001",
+  "sender_name": "David Park",
+  "sender_email": "dpark@meridianlabs.ai",
+  "company": "Meridian Labs",
+  "subject": "Enterprise AI Workflow Discovery (DLQ Failure Simulation)",
+  "message": "This sample payload intentionally triggers a persistent upstream LLM outage so you can inspect exponential backoff exhaustion, Dead-Letter Queue capture (SQL + NDJSON), and one-click replay from /dashboard.",
+  "simulate_failure": true
+}

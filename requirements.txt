@@ -1,0 +1,24 @@
+# Core Web Framework
+fastapi==0.115.6
+uvicorn[standard]==0.32.1
+python-multipart==0.0.19
+jinja2==3.1.4
+
+# Validation & Configuration (Pydantic v2)
+pydantic==2.10.3
+pydantic-settings==2.6.1
+
+# Database Layer (SQLAlchemy 2.0 + PostgreSQL Driver)
+sqlalchemy==2.0.36
+psycopg2-binary==2.9.10
+
+# AI & HTTP Integrations
+openai==1.57.4
+httpx==0.28.1
+
+# Document Parsing (PDF text extraction)
+pypdf==5.1.0
+
+# Testing & Quality
+pytest==8.3.4
+pytest-asyncio==0.24.0

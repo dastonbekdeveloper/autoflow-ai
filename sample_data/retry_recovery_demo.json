@@ -1,0 +1,10 @@
+{
+  "source": "n8n_workflow",
+  "external_id": "demo-backoff-recovery-001",
+  "sender_name": "Sofia Alvarez",
+  "sender_email": "sofia.alvarez@brightretail.com",
+  "company": "BrightRetail Group",
+  "subject": "Automation Quote: Shopify + Xero Daily Reconciliation",
+  "message": "Looking for a reliable automation engineer to connect Shopify order webhooks with Xero accounting and Slack alerts. Project budget: $16,500. Target deadline: 2027-02-10.",
+  "simulate_transient_failures": 2
+}

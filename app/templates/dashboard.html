@@ -1,0 +1,767 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{{ app_name }} — Operations Dashboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            surface: '#0f172a',
+            panel: '#1e293b',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body { font-family: Inter, ui-sans-serif, system-ui, -apple-system, sans-serif; }
+    .scrollbar-thin::-webkit-scrollbar { width: 6px; height: 6px; }
+    .scrollbar-thin::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen antialiased">
+
+  <!-- Top Navigation Bar -->
+  <header class="sticky top-0 z-30 border-b border-slate-800/80 bg-slate-950/90 backdrop-blur">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="h-9 w-9 rounded-lg bg-gradient-to-br from-indigo-500 to-cyan-400 flex items-center justify-center font-bold text-slate-950 shadow-lg shadow-indigo-500/20">
+          AF
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-base font-semibold tracking-tight text-white">{{ app_name }}</h1>
+            <span class="text-[11px] font-mono px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">v{{ app_version }}</span>
+          </div>
+          <p class="text-xs text-slate-400 hidden sm:block">Intelligent Lead &amp; Invoice Automation Engine</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2.5">
+        <span class="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+          <span class="h-2 w-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          Engine Online
+        </span>
+        <span id="provider-badge" class="hidden sm:inline-flex items-center px-2.5 py-1 rounded-full text-xs font-mono bg-indigo-500/10 text-indigo-300 border border-indigo-500/20">
+          AI: {{ ai_provider }}
+        </span>
+        <span class="hidden lg:inline-flex items-center px-2.5 py-1 rounded-full text-xs font-mono bg-cyan-500/10 text-cyan-300 border border-cyan-500/20">
+          NOTIFY: {{ notification_mode }}
+        </span>
+        <button onclick="openIngestModal()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white transition shadow-sm shadow-indigo-500/30">
+          <span>+ Test Ingestion</span>
+        </button>
+        <a href="/docs" target="_blank" class="inline-flex items-center px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
+          API Docs
+        </a>
+        <button onclick="refreshAll()" title="Refresh now" class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition text-xs">
+          ↻
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- Executive KPI Grid -->
+    <section class="grid grid-cols-2 lg:grid-cols-6 gap-4">
+      <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-4">
+        <p class="text-xs font-medium text-slate-400 uppercase tracking-wider">Total Processed</p>
+        <p id="kpi-total" class="mt-2 text-2xl font-bold text-white">--</p>
+        <p id="kpi-sub-status" class="mt-1 text-xs text-slate-400">Loading telemetry...</p>
+      </div>
+
+      <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-4">
+        <p class="text-xs font-medium text-slate-400 uppercase tracking-wider">Success Rate</p>
+        <p id="kpi-success-rate" class="mt-2 text-2xl font-bold text-emerald-400">--%</p>
+        <div class="mt-2 h-1.5 w-full bg-slate-800 rounded-full overflow-hidden">
+          <div id="kpi-success-bar" class="h-full bg-emerald-400 rounded-full transition-all duration-500" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-4">
+        <p class="text-xs font-medium text-slate-400 uppercase tracking-wider">Tracked Value</p>
+        <p id="kpi-value" class="mt-2 text-2xl font-bold text-cyan-400">$0</p>
+        <p class="mt-1 text-xs text-slate-400">Leads + Invoices</p>
+      </div>
+
+      <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-4">
+        <p class="text-xs font-medium text-slate-400 uppercase tracking-wider">High Urgency</p>
+        <p id="kpi-urgency" class="mt-2 text-2xl font-bold text-amber-400">0</p>
+        <p class="mt-1 text-xs text-slate-400">Priority score &ge; 8/10</p>
+      </div>
+
+      <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-4">
+        <p class="text-xs font-medium text-slate-400 uppercase tracking-wider">Open DLQ</p>
+        <p id="kpi-dlq" class="mt-2 text-2xl font-bold text-slate-200">0</p>
+        <p class="mt-1 text-xs text-slate-400">Quarantined failures</p>
+      </div>
+
+      <div class="bg-gradient-to-br from-indigo-950/80 to-slate-900 border border-indigo-500/30 rounded-xl p-4">
+        <p class="text-xs font-medium text-indigo-300 uppercase tracking-wider">Est. ROI Saved</p>
+        <p id="kpi-roi-hours" class="mt-2 text-2xl font-bold text-white">0h</p>
+        <p id="kpi-roi-usd" class="mt-1 text-xs text-indigo-300">$0 labor saved</p>
+      </div>
+    </section>
+
+    <!-- Analytics Row: Category Breakdown & Operational Health -->
+    <section class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+      <div class="lg:col-span-2 bg-slate-900/90 border border-slate-800 rounded-xl p-5">
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="text-sm font-semibold text-white">Classification Breakdown</h2>
+          <span id="last-updated" class="text-xs text-slate-500 font-mono">Syncing...</span>
+        </div>
+        <div id="category-bars" class="space-y-3">
+          <p class="text-xs text-slate-500">Loading distribution...</p>
+        </div>
+      </div>
+
+      <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-5 flex flex-col justify-between">
+        <div>
+          <h2 class="text-sm font-semibold text-white mb-4">Pipeline Telemetry</h2>
+          <dl class="space-y-2.5 text-sm">
+            <div class="flex justify-between">
+              <dt class="text-slate-400">Avg Processing Latency</dt>
+              <dd id="stat-latency" class="font-mono text-slate-200">-- ms</dd>
+            </div>
+            <div class="flex justify-between">
+              <dt class="text-slate-400">Notifications Dispatched</dt>
+              <dd id="stat-notifications" class="font-mono text-slate-200">0</dd>
+            </div>
+            <div class="flex justify-between">
+              <dt class="text-slate-400">Active Retries / Pending</dt>
+              <dd id="stat-pending" class="font-mono text-amber-300">0</dd>
+            </div>
+            <div class="flex justify-between">
+              <dt class="text-slate-400">Failed Events</dt>
+              <dd id="stat-failed" class="font-mono text-rose-400">0</dd>
+            </div>
+          </dl>
+        </div>
+        <div class="mt-4 pt-3 border-t border-slate-800 flex items-center justify-between text-xs text-slate-400">
+          <span>Auto-refresh (8s)</span>
+          <label class="inline-flex items-center cursor-pointer gap-2">
+            <input id="auto-refresh-toggle" type="checkbox" checked class="accent-indigo-500 h-3.5 w-3.5" />
+            <span class="text-slate-300">Live</span>
+          </label>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tabbed Operational Views -->
+    <section class="bg-slate-900/90 border border-slate-800 rounded-xl overflow-hidden">
+      <div class="border-b border-slate-800 px-5 pt-3 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex gap-1">
+          <button onclick="switchTab('events')" id="tab-events" class="px-4 py-2.5 text-xs font-semibold border-b-2 border-indigo-500 text-white transition">
+            Recent Events
+          </button>
+          <button onclick="switchTab('dlq')" id="tab-dlq" class="px-4 py-2.5 text-xs font-semibold border-b-2 border-transparent text-slate-400 hover:text-slate-200 transition flex items-center gap-1.5">
+            Dead-Letter Queue
+            <span id="dlq-tab-badge" class="hidden px-1.5 py-0.5 text-[10px] rounded-full bg-rose-500/20 text-rose-300">0</span>
+          </button>
+          <button onclick="switchTab('notifications')" id="tab-notifications" class="px-4 py-2.5 text-xs font-semibold border-b-2 border-transparent text-slate-400 hover:text-slate-200 transition">
+            Notification Stream (Slack / Telegram)
+          </button>
+        </div>
+
+        <div id="events-filters" class="flex items-center gap-2 pb-2">
+          <select id="filter-category" onchange="renderEventsTable()" class="bg-slate-950 border border-slate-700 text-xs text-slate-200 rounded-lg px-2.5 py-1.5">
+            <option value="">All Categories</option>
+            <option value="SALES_LEAD">Sales Lead</option>
+            <option value="INVOICE_PROCESSING">Invoice Processing</option>
+            <option value="SUPPORT_TICKET">Support Ticket</option>
+            <option value="GENERAL_INQUIRY">General Inquiry</option>
+          </select>
+          <select id="filter-status" onchange="renderEventsTable()" class="bg-slate-950 border border-slate-700 text-xs text-slate-200 rounded-lg px-2.5 py-1.5">
+            <option value="">All Statuses</option>
+            <option value="SUCCESS">Success</option>
+            <option value="FAILED">Failed</option>
+            <option value="RETRYING">Retrying</option>
+            <option value="PENDING">Pending</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Tab 1: Events Table -->
+      <div id="panel-events" class="overflow-x-auto scrollbar-thin">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="border-b border-slate-800/80 text-[11px] font-semibold uppercase tracking-wider text-slate-400 bg-slate-950/40">
+              <th class="py-3 px-4">Timestamp</th>
+              <th class="py-3 px-4">Category</th>
+              <th class="py-3 px-4">Entity / Contact</th>
+              <th class="py-3 px-4">Value / Ref</th>
+              <th class="py-3 px-4">Urgency</th>
+              <th class="py-3 px-4">Status</th>
+              <th class="py-3 px-4 text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="events-tbody" class="divide-y divide-slate-800/60 text-sm">
+            <tr><td colspan="7" class="py-10 text-center text-slate-500 text-xs">Loading events...</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Tab 2: Dead-Letter Queue -->
+      <div id="panel-dlq" class="hidden p-5 space-y-3">
+        <div id="dlq-container" class="space-y-3 text-sm">
+          <p class="text-xs text-slate-500">Loading Dead-Letter Queue...</p>
+        </div>
+      </div>
+
+      <!-- Tab 3: Simulated / Live Notifications -->
+      <div id="panel-notifications" class="hidden p-5 space-y-3">
+        <div id="notifications-container" class="space-y-3 text-sm">
+          <p class="text-xs text-slate-500">Loading notification stream...</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Event Detail Inspector Modal -->
+  <div id="detail-modal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-4xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-800 flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-semibold text-white">Event Inspector</h3>
+          <p id="modal-event-id" class="text-xs font-mono text-slate-400"></p>
+        </div>
+        <button onclick="closeDetailModal()" class="text-slate-400 hover:text-white text-xl leading-none">&times;</button>
+      </div>
+      <div id="modal-body" class="p-6 overflow-y-auto scrollbar-thin space-y-5 text-sm"></div>
+    </div>
+  </div>
+
+  <!-- Interactive Test Ingestion Modal -->
+  <div id="ingest-modal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-2xl w-full shadow-2xl overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-800 flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-semibold text-white">Live Webhook &amp; Document Simulator</h3>
+          <p class="text-xs text-slate-400">POST directly to <code class="text-indigo-300">/webhook/incoming</code></p>
+        </div>
+        <button onclick="closeIngestModal()" class="text-slate-400 hover:text-white text-xl leading-none">&times;</button>
+      </div>
+
+      <div class="p-6 space-y-4">
+        <div class="flex gap-2">
+          <button onclick="switchIngestMode('json')" id="btn-mode-json" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white">JSON Payload</button>
+          <button onclick="switchIngestMode('file')" id="btn-mode-file" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300">Upload PDF / Text Invoice</button>
+        </div>
+
+        <!-- JSON Form -->
+        <div id="ingest-json-form" class="space-y-3">
+          <div class="flex flex-wrap gap-1.5">
+            <button onclick="loadPreset('lead')" class="px-2.5 py-1 rounded text-[11px] bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-slate-700">Preset: Enterprise Lead</button>
+            <button onclick="loadPreset('support')" class="px-2.5 py-1 rounded text-[11px] bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700">Preset: Production Outage</button>
+            <button onclick="loadPreset('retry')" class="px-2.5 py-1 rounded text-[11px] bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-slate-700">Preset: Backoff Retry Recovery</button>
+            <button onclick="loadPreset('dlq')" class="px-2.5 py-1 rounded text-[11px] bg-slate-800 hover:bg-slate-700 text-rose-300 border border-slate-700">Preset: DLQ Failure Demo</button>
+          </div>
+          <textarea id="json-input" rows="10" class="w-full bg-slate-950 border border-slate-700 rounded-xl p-3 font-mono text-xs text-slate-200 focus:outline-none focus:border-indigo-500"></textarea>
+          <button onclick="submitJsonPayload()" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition">
+            Send JSON Webhook
+          </button>
+        </div>
+
+        <!-- File Upload Form -->
+        <div id="ingest-file-form" class="hidden space-y-3">
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Select PDF or Text Invoice</label>
+            <input id="file-input" type="file" accept=".pdf,.txt,.csv,.md,.json" class="w-full text-xs text-slate-300 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-indigo-600 file:text-white hover:file:bg-indigo-500 bg-slate-950 border border-slate-700 rounded-xl p-2" />
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Source Channel</label>
+              <input id="file-source" type="text" value="ap_invoice_portal" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-200" />
+            </div>
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Idempotency Key (Optional)</label>
+              <input id="file-idem" type="text" placeholder="Auto SHA-256 hash if empty" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-200" />
+            </div>
+          </div>
+          <button onclick="submitFileUpload()" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition">
+            Upload &amp; Process Document
+          </button>
+        </div>
+
+        <pre id="ingest-result" class="hidden bg-slate-950 border border-slate-800 rounded-xl p-3 text-[11px] font-mono text-emerald-300 max-h-44 overflow-auto"></pre>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let cachedEvents = [];
+    let currentTab = 'events';
+
+    const CATEGORY_META = {
+      SALES_LEAD: { label: 'Sales Lead', color: 'bg-cyan-500', pill: 'bg-cyan-500/15 text-cyan-300 border-cyan-500/30' },
+      INVOICE_PROCESSING: { label: 'Invoice Processing', color: 'bg-indigo-500', pill: 'bg-indigo-500/15 text-indigo-300 border-indigo-500/30' },
+      SUPPORT_TICKET: { label: 'Support Ticket', color: 'bg-amber-500', pill: 'bg-amber-500/15 text-amber-300 border-amber-500/30' },
+      GENERAL_INQUIRY: { label: 'General Inquiry', color: 'bg-slate-400', pill: 'bg-slate-500/15 text-slate-300 border-slate-500/30' },
+    };
+
+    const STATUS_BADGES = {
+      SUCCESS: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
+      FAILED: 'bg-rose-500/15 text-rose-300 border-rose-500/30',
+      RETRYING: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
+      PENDING: 'bg-sky-500/15 text-sky-300 border-sky-500/30',
+    };
+
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function formatCurrency(amount, currency = 'USD') {
+      if (amount === null || amount === undefined) return '—';
+      try {
+        return new Intl.NumberFormat('en-US', { style: 'currency', currency }).format(amount);
+      } catch {
+        return `${currency} ${Number(amount).toLocaleString()}`;
+      }
+    }
+
+    function formatDate(iso) {
+      if (!iso) return '—';
+      return new Date(iso).toLocaleString(undefined, {
+        month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit'
+      });
+    }
+
+    async function refreshAll() {
+      try {
+        const [metricsRes, dlqRes, notifRes] = await Promise.all([
+          fetch('/api/metrics'),
+          fetch('/api/dlq?include_resolved=true'),
+          fetch('/api/notifications?limit=30')
+        ]);
+        const metrics = await metricsRes.json();
+        const dlqItems = await dlqRes.json();
+        const notifs = await notifRes.json();
+
+        updateKPIs(metrics);
+        cachedEvents = metrics.recent_events || [];
+        renderEventsTable();
+        renderDLQ(dlqItems);
+        renderNotifications(notifs);
+        document.getElementById('last-updated').textContent = 'Updated ' + new Date().toLocaleTimeString();
+      } catch (err) {
+        console.error('Dashboard refresh error:', err);
+      }
+    }
+
+    function updateKPIs(m) {
+      document.getElementById('kpi-total').textContent = m.total_events;
+      document.getElementById('kpi-sub-status').textContent = `${m.successful_events} succeeded · ${m.failed_events} failed`;
+      document.getElementById('kpi-success-rate').textContent = `${m.success_rate_pct}%`;
+      document.getElementById('kpi-success-bar').style.width = `${m.success_rate_pct}%`;
+      document.getElementById('kpi-value').textContent = formatCurrency(m.total_tracked_value_usd, 'USD');
+      document.getElementById('kpi-urgency').textContent = m.high_urgency_count;
+
+      const dlqEl = document.getElementById('kpi-dlq');
+      dlqEl.textContent = m.open_dlq_count;
+      dlqEl.className = m.open_dlq_count > 0
+        ? 'mt-2 text-2xl font-bold text-rose-400'
+        : 'mt-2 text-2xl font-bold text-emerald-400';
+
+      const dlqBadge = document.getElementById('dlq-tab-badge');
+      if (m.open_dlq_count > 0) {
+        dlqBadge.textContent = m.open_dlq_count;
+        dlqBadge.classList.remove('hidden');
+      } else {
+        dlqBadge.classList.add('hidden');
+      }
+
+      document.getElementById('kpi-roi-hours').textContent = `${m.roi.total_hours_saved}h`;
+      document.getElementById('kpi-roi-usd').textContent = `${formatCurrency(m.roi.estimated_cost_savings_usd)} saved`;
+
+      document.getElementById('stat-latency').textContent = `${m.avg_processing_time_ms} ms`;
+      document.getElementById('stat-notifications').textContent = m.total_notifications_sent;
+      document.getElementById('stat-pending').textContent = m.pending_or_retrying_events;
+      document.getElementById('stat-failed').textContent = m.failed_events;
+
+      // Category bars
+      const bars = document.getElementById('category-bars');
+      const totalClassified = Object.values(m.category_breakdown).reduce((a, b) => a + b, 0) || 1;
+      bars.innerHTML = Object.entries(CATEGORY_META).map(([key, meta]) => {
+        const count = m.category_breakdown[key] || 0;
+        const pct = Math.round((count / totalClassified) * 100);
+        return `
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <span class="text-slate-300 font-medium">${meta.label}</span>
+              <span class="font-mono text-slate-400">${count} (${pct}%)</span>
+            </div>
+            <div class="h-2 bg-slate-800 rounded-full overflow-hidden">
+              <div class="h-full ${meta.color} rounded-full transition-all duration-500" style="width: ${pct}%"></div>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function renderEventsTable() {
+      const catFilter = document.getElementById('filter-category').value;
+      const stFilter = document.getElementById('filter-status').value;
+      const tbody = document.getElementById('events-tbody');
+
+      const filtered = cachedEvents.filter(e =>
+        (!catFilter || e.category === catFilter) &&
+        (!stFilter || e.status === stFilter)
+      );
+
+      if (!filtered.length) {
+        tbody.innerHTML = `<tr><td colspan="7" class="py-10 text-center text-slate-500 text-xs">No events match your current filter. Click "+ Test Ingestion" to process a sample lead or PDF invoice.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(ev => {
+        const data = ev.extracted_data || {};
+        const catMeta = CATEGORY_META[ev.category] || { label: ev.category || 'Unclassified', pill: 'bg-slate-800 text-slate-400 border-slate-700' };
+        const stBadge = STATUS_BADGES[ev.status] || 'bg-slate-800 text-slate-300';
+        const urgency = ev.urgency_score || 0;
+        const urgencyColor = urgency >= 8 ? 'text-rose-400' : urgency >= 5 ? 'text-amber-300' : 'text-emerald-400';
+        const entityTitle = escapeHtml(data.company || data.name || ev.filename || ev.source);
+        const entitySub = escapeHtml(data.email || ev.source);
+        const valText = ev.amount !== null && ev.amount !== undefined
+          ? formatCurrency(ev.amount, ev.currency)
+          : (data.invoice_number ? escapeHtml(data.invoice_number) : '—');
+        const refSub = data.invoice_number ? escapeHtml(data.invoice_number) : (ev.content_type.toUpperCase());
+
+        return `
+          <tr class="hover:bg-slate-800/40 transition">
+            <td class="py-3 px-4 text-xs font-mono text-slate-400 whitespace-nowrap">${formatDate(ev.created_at)}</td>
+            <td class="py-3 px-4 whitespace-nowrap">
+              <span class="px-2 py-0.5 rounded-full text-[11px] font-medium border ${catMeta.pill}">${catMeta.label}</span>
+            </td>
+            <td class="py-3 px-4">
+              <div class="font-medium text-slate-200 text-xs">${entityTitle}</div>
+              <div class="text-[11px] text-slate-500">${entitySub}</div>
+            </td>
+            <td class="py-3 px-4 whitespace-nowrap">
+              <div class="font-mono text-xs text-slate-200">${valText}</div>
+              <div class="text-[11px] text-slate-500">${refSub}</div>
+            </td>
+            <td class="py-3 px-4 whitespace-nowrap">
+              ${urgency ? `<span class="font-mono text-xs font-semibold ${urgencyColor}">${urgency}/10</span>` : '<span class="text-slate-600 text-xs">—</span>'}
+            </td>
+            <td class="py-3 px-4 whitespace-nowrap">
+              <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold border ${stBadge}">${ev.status}</span>
+              ${ev.retry_count > 0 ? `<span class="ml-1 text-[10px] font-mono text-amber-400">(${ev.retry_count} retries)</span>` : ''}
+            </td>
+            <td class="py-3 px-4 text-right whitespace-nowrap">
+              <button onclick="inspectEvent('${ev.id}')" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-800 hover:bg-indigo-600 text-slate-200 hover:text-white transition">
+                Inspect
+              </button>
+            </td>
+          </tr>`;
+      }).join('');
+    }
+
+    function renderDLQ(items) {
+      const container = document.getElementById('dlq-container');
+      if (!items.length) {
+        container.innerHTML = `<div class="py-8 text-center text-slate-500 text-xs">Dead-Letter Queue is clean — zero failed payloads.</div>`;
+        return;
+      }
+
+      container.innerHTML = items.map(item => `
+        <div class="p-4 rounded-xl border ${item.resolved ? 'border-slate-800 bg-slate-950/40 opacity-70' : 'border-rose-500/30 bg-rose-950/15'}">
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="px-2 py-0.5 rounded text-[10px] font-semibold ${item.resolved ? 'bg-emerald-500/20 text-emerald-300' : 'bg-rose-500/20 text-rose-300'}">
+                  ${item.resolved ? 'RESOLVED' : 'QUARANTINED'}
+                </span>
+                <span class="text-xs font-mono text-slate-300">${escapeHtml(item.error_type)}</span>
+                <span class="text-xs text-slate-500">· ${item.attempts} attempts · ${formatDate(item.created_at)}</span>
+              </div>
+              <p class="mt-2 text-xs text-rose-200 font-mono">${escapeHtml(item.error_message)}</p>
+              <p class="mt-1 text-[11px] text-slate-400">Event ID: <span class="font-mono">${escapeHtml(item.event_id)}</span> · Source: ${escapeHtml(item.source)}</p>
+              ${item.resolution_notes ? `<p class="mt-1 text-[11px] text-emerald-400">Note: ${escapeHtml(item.resolution_notes)}</p>` : ''}
+            </div>
+            ${!item.resolved ? `
+              <div class="flex gap-2">
+                <button onclick="resolveDLQ('${item.id}', true)" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white">
+                  Replay Event
+                </button>
+                <button onclick="resolveDLQ('${item.id}', false)" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200">
+                  Mark Resolved
+                </button>
+              </div>` : ''}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderNotifications(notifs) {
+      const container = document.getElementById('notifications-container');
+      if (!notifs.length) {
+        container.innerHTML = `<div class="py-8 text-center text-slate-500 text-xs">No Slack or Telegram notifications recorded yet.</div>`;
+        return;
+      }
+
+      container.innerHTML = notifs.map(n => {
+        const previewText = String(n.payload.text || '')
+          .replace(/<[^>]+>/g, ' ')
+          .replace(/\s+/g, ' ')
+          .trim()
+          .slice(0, 260);
+        return `
+        <div class="p-4 rounded-xl border border-slate-800 bg-slate-950/60">
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <div class="flex items-center gap-2">
+              <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase ${n.channel === 'slack' ? 'bg-purple-500/20 text-purple-300' : 'bg-sky-500/20 text-sky-300'}">${n.channel}</span>
+              <span class="px-2 py-0.5 rounded text-[10px] font-mono bg-emerald-500/15 text-emerald-300">${n.status}</span>
+              <span class="text-[11px] font-mono text-slate-500">Event ${escapeHtml(n.event_id.slice(0, 8))}…</span>
+            </div>
+            <span class="text-[11px] text-slate-500 font-mono">${formatDate(n.created_at)}</span>
+          </div>
+          <p class="text-xs text-slate-200 mb-2">${escapeHtml(previewText)}</p>
+          <details class="text-[11px]">
+            <summary class="cursor-pointer text-indigo-400 hover:text-indigo-300">Inspect raw webhook payload</summary>
+            <pre class="mt-2 p-2.5 rounded-lg bg-slate-900 text-slate-300 overflow-x-auto font-mono text-[11px]">${escapeHtml(JSON.stringify(n.payload, null, 2))}</pre>
+          </details>
+        </div>
+      `;
+      }).join('');
+    }
+
+    async function inspectEvent(eventId) {
+      const res = await fetch(`/api/events/${eventId}`);
+      const ev = await res.json();
+      const d = ev.extracted_data || {};
+
+      document.getElementById('modal-event-id').textContent = `ID: ${ev.id} · Idempotency Key: ${ev.idempotency_key}`;
+      document.getElementById('modal-body').innerHTML = `
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div class="bg-slate-950 border border-slate-800 rounded-xl p-3">
+            <div class="text-[10px] uppercase text-slate-500">Contact</div>
+            <div class="text-xs font-semibold text-white mt-0.5">${escapeHtml(d.name || '—')}</div>
+          </div>
+          <div class="bg-slate-950 border border-slate-800 rounded-xl p-3">
+            <div class="text-[10px] uppercase text-slate-500">Company</div>
+            <div class="text-xs font-semibold text-white mt-0.5">${escapeHtml(d.company || '—')}</div>
+          </div>
+          <div class="bg-slate-950 border border-slate-800 rounded-xl p-3">
+            <div class="text-[10px] uppercase text-slate-500">Amount / Budget</div>
+            <div class="text-xs font-mono font-semibold text-cyan-300 mt-0.5">${formatCurrency(d.budget_or_amount, d.currency || 'USD')}</div>
+          </div>
+          <div class="bg-slate-950 border border-slate-800 rounded-xl p-3">
+            <div class="text-[10px] uppercase text-slate-500">Invoice / Due Date</div>
+            <div class="text-xs font-mono text-slate-200 mt-0.5">${escapeHtml(d.invoice_number || '—')} ${d.due_date ? '· ' + escapeHtml(d.due_date) : ''}</div>
+          </div>
+        </div>
+
+        ${d.summary ? `
+          <div class="bg-slate-950 border border-slate-800 rounded-xl p-4">
+            <div class="text-xs font-semibold text-indigo-300 mb-1">AI Executive Summary</div>
+            <p class="text-xs text-slate-200">${escapeHtml(d.summary)}</p>
+            ${(d.action_items || []).length ? `
+              <ul class="mt-2.5 space-y-1 text-xs text-slate-400 list-disc list-inside">
+                ${d.action_items.map(a => `<li>${escapeHtml(a)}</li>`).join('')}
+              </ul>` : ''}
+          </div>` : ''}
+
+        ${ev.drafted_reply ? `
+          <div class="bg-slate-950 border border-slate-800 rounded-xl p-4">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-semibold text-emerald-300">Personalized AI-Drafted Reply</span>
+              <button onclick="copyDraftReply()" class="px-2.5 py-1 rounded text-[11px] bg-slate-800 hover:bg-slate-700 text-slate-200">Copy Reply</button>
+            </div>
+            <pre id="draft-reply-text" class="whitespace-pre-wrap font-sans text-xs text-slate-200 leading-relaxed">${escapeHtml(ev.drafted_reply)}</pre>
+          </div>` : ''}
+
+        ${ev.error_message ? `
+          <div class="bg-rose-950/30 border border-rose-500/40 rounded-xl p-4 flex items-center justify-between gap-4">
+            <div>
+              <div class="text-xs font-semibold text-rose-300">Failure Error</div>
+              <p class="text-xs font-mono text-rose-200 mt-1">${escapeHtml(ev.error_message)}</p>
+            </div>
+            <button onclick="reprocessEvent('${ev.id}')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white shrink-0">
+              Reprocess Now
+            </button>
+          </div>` : ''}
+
+        <div class="bg-slate-950 border border-slate-800 rounded-xl p-4">
+          <div class="text-xs font-semibold text-slate-300 mb-3">Immutable Audit Trail (${ev.audit_logs.length} steps)</div>
+          <div class="space-y-2">
+            ${ev.audit_logs.map(log => `
+              <div class="flex items-start gap-3 text-xs">
+                <span class="px-1.5 py-0.5 rounded font-mono text-[10px] shrink-0 ${
+                  log.level === 'ERROR' ? 'bg-rose-500/20 text-rose-300' :
+                  log.level === 'WARNING' ? 'bg-amber-500/20 text-amber-300' : 'bg-slate-800 text-indigo-300'
+                }">${escapeHtml(log.stage)}</span>
+                <div class="flex-1 text-slate-300">${escapeHtml(log.message)}</div>
+                <span class="text-[10px] font-mono text-slate-500 shrink-0">${formatDate(log.created_at)}</span>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+      document.getElementById('detail-modal').classList.remove('hidden');
+    }
+
+    function copyDraftReply() {
+      const text = document.getElementById('draft-reply-text')?.innerText || '';
+      navigator.clipboard.writeText(text);
+    }
+
+    function closeDetailModal() {
+      document.getElementById('detail-modal').classList.add('hidden');
+    }
+
+    async function reprocessEvent(eventId) {
+      await fetch(`/api/events/${eventId}/reprocess`, { method: 'POST' });
+      closeDetailModal();
+      refreshAll();
+    }
+
+    async function resolveDLQ(dlqId, reprocess) {
+      await fetch(`/api/dlq/${dlqId}/resolve`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          resolution_notes: reprocess ? 'Replayed via Operations Dashboard.' : 'Manually resolved by operator.',
+          reprocess
+        })
+      });
+      refreshAll();
+    }
+
+    function switchTab(tab) {
+      currentTab = tab;
+      ['events', 'dlq', 'notifications'].forEach(name => {
+        document.getElementById(`panel-${name}`).classList.toggle('hidden', name !== tab);
+        const btn = document.getElementById(`tab-${name}`);
+        btn.className = name === tab
+          ? 'px-4 py-2.5 text-xs font-semibold border-b-2 border-indigo-500 text-white transition flex items-center gap-1.5'
+          : 'px-4 py-2.5 text-xs font-semibold border-b-2 border-transparent text-slate-400 hover:text-slate-200 transition flex items-center gap-1.5';
+      });
+      document.getElementById('events-filters').classList.toggle('hidden', tab !== 'events');
+    }
+
+    function openIngestModal() {
+      document.getElementById('ingest-modal').classList.remove('hidden');
+      document.getElementById('ingest-result').classList.add('hidden');
+      if (!document.getElementById('json-input').value.trim()) loadPreset('lead');
+    }
+
+    function closeIngestModal() {
+      document.getElementById('ingest-modal').classList.add('hidden');
+    }
+
+    function switchIngestMode(mode) {
+      document.getElementById('ingest-json-form').classList.toggle('hidden', mode !== 'json');
+      document.getElementById('ingest-file-form').classList.toggle('hidden', mode !== 'file');
+      document.getElementById('btn-mode-json').className = mode === 'json'
+        ? 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white'
+        : 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300';
+      document.getElementById('btn-mode-file').className = mode === 'file'
+        ? 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white'
+        : 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300';
+    }
+
+    function loadPreset(type) {
+      const uid = Math.random().toString(36).slice(2, 8);
+      const presets = {
+        lead: {
+          source: "hubspot_webhook",
+          external_id: `lead-${uid}`,
+          sender_name: "Elena Vance",
+          sender_email: "elena.vance@vanguardlogistics.io",
+          company: "Vanguard Logistics Inc.",
+          subject: "Urgent: ERP & CRM Automation Retainer ($32,000 budget)",
+          message: "Hi team, we process 1,400 supplier invoices and 600 inbound leads monthly. We need an AI automation pipeline connecting HubSpot, NetSuite, and Slack. Target launch is 2027-01-20 with a budget of $32,000. Can we talk ASAP?"
+        },
+        support: {
+          source: "zendesk_webhook",
+          external_id: `ticket-${uid}`,
+          sender_name: "Marcus Chen",
+          sender_email: "m.chen@finscale.co",
+          company: "FinScale Technologies",
+          subject: "CRITICAL: Production webhook sync returning HTTP 503 outage",
+          message: "Our automated billing webhook stopped syncing orders 20 minutes ago with repeated 503 errors. Production is down and blocking customer checkouts. Please escalate immediately."
+        },
+        retry: {
+          source: "n8n_workflow",
+          external_id: `retry-demo-${uid}`,
+          sender_name: "Sofia Alvarez",
+          sender_email: "sofia@brightretail.com",
+          company: "BrightRetail Group",
+          subject: "Looking for n8n + Python automation quote ($18,000)",
+          message: "We want to automate invoice approvals and Slack alerts. Estimated budget: $18,000. Target deadline: 2027-02-01.",
+          simulate_transient_failures: 2
+        },
+        dlq: {
+          source: "crm_sync",
+          external_id: `dlq-demo-${uid}`,
+          sender_name: "David Park",
+          sender_email: "dpark@meridianlabs.ai",
+          company: "Meridian Labs",
+          subject: "Simulated LLM Outage Payload",
+          message: "Testing Dead-Letter Queue quarantine after exponential backoff exhaustion.",
+          simulate_failure: true
+        }
+      };
+      document.getElementById('json-input').value = JSON.stringify(presets[type], null, 2);
+    }
+
+    async function submitJsonPayload() {
+      const out = document.getElementById('ingest-result');
+      out.classList.remove('hidden');
+      out.textContent = 'Processing payload through AutoFlow AI pipeline...';
+      try {
+        const res = await fetch('/webhook/incoming', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: document.getElementById('json-input').value
+        });
+        const data = await res.json();
+        out.textContent = `HTTP ${res.status}\n` + JSON.stringify(data, null, 2);
+        refreshAll();
+      } catch (err) {
+        out.textContent = 'Request failed: ' + err.message;
+      }
+    }
+
+    async function submitFileUpload() {
+      const fileInput = document.getElementById('file-input');
+      const out = document.getElementById('ingest-result');
+      if (!fileInput.files.length) {
+        alert('Please choose a PDF or text file first.');
+        return;
+      }
+      out.classList.remove('hidden');
+      out.textContent = 'Uploading and parsing document...';
+      const fd = new FormData();
+      fd.append('file', fileInput.files[0]);
+      fd.append('source', document.getElementById('file-source').value || 'document_upload');
+      const idem = document.getElementById('file-idem').value.trim();
+      if (idem) fd.append('idempotency_key', idem);
+
+      try {
+        const res = await fetch('/webhook/incoming', { method: 'POST', body: fd });
+        const data = await res.json();
+        out.textContent = `HTTP ${res.status}\n` + JSON.stringify(data, null, 2);
+        refreshAll();
+      } catch (err) {
+        out.textContent = 'Upload failed: ' + err.message;
+      }
+    }
+
+    refreshAll();
+    setInterval(() => {
+      if (document.getElementById('auto-refresh-toggle').checked) refreshAll();
+    }, 8000);
+  </script>
+</body>
+</html>
