@@ -1,5 +1,12 @@
 # AutoFlow AI — Intelligent Lead & Invoice Automation Engine
 
+[![AutoFlow AI CI](https://github.com/dastonbekdeveloper/autoflow-ai/actions/workflows/ci.yml/badge.svg)](https://github.com/dastonbekdeveloper/autoflow-ai/actions/workflows/ci.yml)
+![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-0.115-009688?logo=fastapi&logoColor=white)
+![SQLAlchemy 2.0](https://img.shields.io/badge/SQLAlchemy-2.0-D71F00)
+![Docker Ready](https://img.shields.io/badge/Docker-Ready-2496ED?logo=docker&logoColor=white)
+![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)
+
 > **Enterprise-grade AI Webhook, Document Processing, and Business Workflow Automation Engine** built with **Python 3.12, FastAPI, SQLAlchemy 2.0, Pydantic v2, OpenAI/Claude Structured Outputs, PostgreSQL/SQLite, and Docker**.
 
 AutoFlow AI ingests inbound business events—whether raw CRM/n8n/webform JSON webhooks or uploaded PDF/text vendor invoices—extracts strictly validated structured data using LLMs (with a zero-API-key heuristic Mock mode for instant local execution), routes priority alerts to Slack & Telegram, enforces idempotency, recovers from transient failures via exponential backoff, quarantines exhausted payloads in a Dead-Letter Queue (DLQ), and surfaces real-time telemetry and ROI metrics in a single-page Tailwind CSS dashboard.
