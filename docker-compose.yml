@@ -44,6 +44,8 @@ services:
       WEBHOOK_API_KEY: ${WEBHOOK_API_KEY:-}
       RETRY_MAX_ATTEMPTS: ${RETRY_MAX_ATTEMPTS:-3}
       RETRY_BASE_DELAY_SECONDS: ${RETRY_BASE_DELAY_SECONDS:-0.5}
+      AUTO_SEED_DEMO_DATA: ${AUTO_SEED_DEMO_DATA:-false}
+      WEB_CONCURRENCY: ${WEB_CONCURRENCY:-2}
       DATA_DIR: /app/data
     volumes:
       - ./data:/app/data

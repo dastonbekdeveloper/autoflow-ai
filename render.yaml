@@ -1,0 +1,25 @@
+# Render.com Blueprint — One-Click Free Tier Deployment for AutoFlow AI
+# Docs: https://render.com/docs/blueprint-spec
+services:
+  - type: web
+    name: autoflow-ai
+    runtime: docker
+    plan: free
+    region: frankfurt
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: ENVIRONMENT
+        value: production
+      - key: LOG_LEVEL
+        value: INFO
+      - key: AI_PROVIDER
+        value: mock
+      - key: AUTO_SEED_DEMO_DATA
+        value: "true"
+      - key: DATABASE_URL
+        value: sqlite:///./data/autoflow.db
+      - key: DATA_DIR
+        value: /app/data
+      - key: WEB_CONCURRENCY
+        value: "1"

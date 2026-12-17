@@ -189,6 +189,14 @@ cp .env.example .env
 docker compose up --build -d
 ```
 
+### Option 3: One-Click Cloud Deploy (Render.com Free Tier / Railway)
+
+This repository ships with a ready-to-use `render.yaml` Blueprint and dynamic `$PORT` Docker configuration:
+
+1. Sign in to [Render.com](https://render.com) with GitHub.
+2. Click **New + → Blueprint** and select `dastonbekdeveloper/autoflow-ai`.
+3. Click **Apply** — Render automatically builds the Docker image, enables `AUTO_SEED_DEMO_DATA=true` so the live dashboard is pre-populated with realistic leads, PDF invoices, and DLQ examples on every boot, and exposes your public HTTPS `/dashboard` URL at `$0/month` (zero OpenAI spend in `mock` mode).
+
 To enable live LLM extraction or live notifications, set any of the following in `.env`:
 - `OPENAI_API_KEY=sk-...` (auto-switches from `mock` to `openai`)
 - `ANTHROPIC_API_KEY=sk-ant-...` (auto-switches to `anthropic`)

@@ -53,6 +53,10 @@ class Settings(BaseSettings):
     # Storage & Limits
     data_dir: str = "./data"
     max_upload_size_mb: int = Field(default=10, ge=1, le=50)
+    auto_seed_demo_data: bool = Field(
+        default=False,
+        description="Automatically populate realistic sample leads, PDF invoices, and DLQ items on boot if DB is empty.",
+    )
 
     # ROI Benchmarks for Executive Dashboard
     minutes_saved_per_event: float = Field(default=12.0, ge=1.0, le=120.0)

@@ -2,8 +2,14 @@
 
 import json
 
+import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker
 
+from app.core.config import Settings
+from app.models.database import Base
+from app.services.seeder import seed_demo_data_if_empty
 from tests.conftest import SAMPLE_DATA_DIR
 
 
@@ -64,3 +70,28 @@ def test_metrics_notifications_and_dashboard_rendering(client: TestClient) -> No
     root = client.get("/", follow_redirects=False)
     assert root.status_code == 302
     assert root.headers["location"] == "/dashboard"
+
+
+@pytest.mark.asyncio
+async def test_startup_demo_seeder_is_idempotent(test_settings: Settings) -> None:
+    engine = create_engine(
+        test_settings.database_url,
+        connect_args={"check_same_thread": False},
+        future=True,
+    )
+    TestingSession = sessionmaker(bind=engine, autocommit=False, autoflush=False)
+    from app.models import db_models  # noqa: F401
+
+    Base.metadata.create_all(bind=engine)
+    db = TestingSession()
+    try:
+        first_count = await seed_demo_data_if_empty(test_settings, db_override=db)
+        assert first_count == 8
+
+        # Second call must detect existing records and skip re-seeding
+        second_count = await seed_demo_data_if_empty(test_settings, db_override=db)
+        assert second_count == 0
+    finally:
+        db.close()
+        engine.dispose()
+
